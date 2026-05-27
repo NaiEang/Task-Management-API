@@ -1,0 +1,44 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  test-and-notify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '18'
+
+      - name: Install Dependencies
+        run: npm install
+
+      - name: Run E2E Tests
+        run: npm run test:e2e
+
+      - name: Send Email Notification
+        if: always()
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          username: ${{ secrets.MAIL_USERNAME }}
+          password: ${{ secrets.MAIL_PASSWORD }}
+          subject: "Exam Result: ${{ github.repository }} - Status: ${{ job.status }}"
+          to: srengty@gmail.com, ${{ github.event.pusher.email }}
+          from: GitHub Actions CI
+          body: |
+            Task Management API Test Report
+            
+            Repository: ${{ github.repository }}
+            Commit: ${{ github.sha }}
+            Status: ${{ job.status }}
+            
+            Check details here: https://github.com/${{ github.repository }}/actions
